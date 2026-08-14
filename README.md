@@ -1,6 +1,11 @@
 # NetSage AI — Applied AI + Network Troubleshooting
 Virtual Internship Program 2026 · Project 2
 
+## 🌐 Live Demo
+https://netsageai-app.web.app
+
+---
+
 An AI-assisted troubleshooter for Cisco Packet Tracer lab problems. It
 reads symptoms and `show`-command output, suggests a likely root
 cause, OSI layer, next command, and fix — and **always requires a
