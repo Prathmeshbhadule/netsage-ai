@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetSage AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #10161d;
+    --panel: #182230;
+    --panel2: #1d2938;
+    --line: #26374a;
+    --amber: #ffb454;
+    --green: #5ec98f;
+    --red: #e2645a;
+    --blue: #6fb7ff;
+    --text: #e8edf2;
+    --muted: #8b9bb0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 48px 48px;
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+  }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(16,22,29,0.92);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 24px;
+  }
+  .header-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand .logo {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--blue), #a78bfa);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'IBM Plex Mono', monospace; font-weight: 700; color: #0c1219; font-size: 14px;
+  }
+  .brand h1 { font-family: 'IBM Plex Mono', monospace; font-size: 17px; margin: 0; letter-spacing: -0.01em; display:inline; }
+  .brand .badge { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--blue); border: 1px solid var(--line); border-radius: 20px; padding: 3px 9px; margin-left: 8px; }
+  .brand .tag { display:block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+  .header-stats { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hstat { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; text-align: right; }
+  .hstat .hlabel { font-family: 'IBM Plex Mono', monospace; font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .hstat .hvalue { font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; }
+
+  nav { display: flex; gap: 6px; flex-wrap: wrap; max-width: 1180px; margin: 12px auto 0; padding: 0 24px; }
+  nav button {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em;
+    background: transparent; border: 1px solid var(--line); color: var(--muted);
+    padding: 8px 14px; border-radius: 6px; cursor: pointer;
+  }
+  nav button.active { color: var(--bg); background: var(--amber); border-color: var(--amber); }
+  nav button:hover:not(.active) { border-color: var(--amber); color: var(--text); }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 24px 80px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  @media (max-width: 860px) { .stat-row { grid-template-columns: 1fr 1fr; } }
+  .stat-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .stat-card .slabel { font-family: 'IBM Plex Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
+  .stat-card .svalue { font-family: 'IBM Plex Mono', monospace; font-size: 28px; font-weight: 700; line-height: 1; }
+  .stat-card .ssub { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+  .signal-chain { display: flex; align-items: center; gap: 0; margin: 4px 0 24px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .node { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; color: var(--text); }
+  .trace { flex: 0 0 24px; height: 1px; background: repeating-linear-gradient(90deg, var(--amber) 0 4px, transparent 4px 8px); margin: 0 4px; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; }
+  .panel h2 { font-family: 'IBM Plex Mono', monospace; font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin: 0 0 18px; }
+
+  .hero-stat { display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px; }
+  .hero-number { font-family: 'IBM Plex Mono', monospace; font-size: 52px; font-weight: 700; color: var(--green); line-height: 1; }
+  .hero-label { color: var(--muted); font-size: 14px; }
+  .decision-bar { display: flex; width: 100%; height: 14px; border-radius: 7px; overflow: hidden; margin: 14px 0 10px; background: #0c1219; }
+  .seg { height: 100%; }
+  .legend { display: flex; gap: 18px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  .bar-row { display: grid; grid-template-columns: 78px 1fr 24px; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .bar-label { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--muted); }
+  .bar-track { background: #0c1219; border-radius: 4px; height: 10px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; background: var(--amber); }
+  .bar-value { font-family: 'IBM Plex Mono', monospace; font-size: 12px; text-align: right; }
+
+  .guidelines { font-size: 13px; line-height: 1.7; color: var(--text); padding-left: 18px; margin: 0; }
+  .guidelines li { margin-bottom: 8px; }
+  .guidelines b { color: var(--blue); }
+
+  .explorer { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .explorer { grid-template-columns: 1fr; } }
+  .controls { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .controls input, .controls select {
+    background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; padding: 8px 10px; border-radius: 6px;
+  }
+  .controls input { flex: 1; min-width: 140px; }
+  .case-list { max-height: 640px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .case-row {
+    display: grid; grid-template-columns: 52px 1fr 68px; gap: 10px; align-items: center;
+    padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13px;
+  }
+  .case-row:last-child { border-bottom: none; }
+  .case-row:hover { background: var(--panel2); }
+  .case-row.selected { background: var(--panel2); border-left: 3px solid var(--amber); }
+  .case-row .cid { font-family: 'IBM Plex Mono', monospace; color: var(--amber); font-size: 12px; }
+  .case-row .symptom-preview { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill { font-family: 'IBM Plex Mono', monospace; font-size: 10px; text-align: center; padding: 3px 6px; border-radius: 4px; }
+  .pill.Accepted { background: rgba(94,201,143,0.15); color: var(--green); }
+  .pill.Edited { background: rgba(255,180,84,0.15); color: var(--amber); }
+  .pill.Rejected { background: rgba(226,100,90,0.15); color: var(--red); }
+
+  .detail { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; position: sticky; top: 90px; }
+  .detail-empty { color: var(--muted); font-size: 13px; }
+  .detail h3 { font-family: 'IBM Plex Mono', monospace; font-size: 16px; margin: 0 0 4px; }
+  .detail .meta { color: var(--muted); font-size: 12px; margin-bottom: 16px; }
+  .field { margin-bottom: 14px; }
+  .field-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 4px; }
+  .field-value { font-size: 13px; line-height: 1.5; }
+  pre.show-output {
+    background: #0c1219; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 12px; white-space: pre-wrap; word-break: break-word; margin: 0;
+  }
+  .ai-block { border: 1px solid var(--line); border-radius: 8px; padding: 14px; background: var(--panel2); margin-top: 6px; }
+  .decision-badge { display: inline-block; margin-top: 6px; }
+
+  .rai-layout { display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .rai-layout { grid-template-columns: 1fr; } }
+  .rai-item {
+    border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; cursor: pointer;
+    background: var(--panel);
+  }
+  .rai-item:hover { background: var(--panel2); }
+  .rai-item.selected { border-color: var(--amber); background: var(--panel2); }
+  .rai-item .rid { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--amber); margin-bottom: 4px; }
+  .rai-item .rtitle { font-size: 13px; margin-bottom: 6px; }
+  .rai-detail { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; }
+  .rai-row { font-size: 13px; margin-bottom: 10px; line-height: 1.6; }
+  .rai-row b { color: var(--muted); font-weight: 500; display: block; font-family: 'IBM Plex Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+  .flawed { color: var(--red); }
+  .approved { color: var(--green); }
+
+  .lt-toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; }
+  .lt-toolbar select { flex: 1; min-width: 220px; background: var(--panel2); border: 1px solid var(--line); color: var(--text); font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; padding: 10px 12px; border-radius: 6px; }
+  .btn { font-family: 'IBM Plex Mono', monospace; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; border-radius: 6px; padding: 10px 16px; cursor: pointer; border: 1px solid var(--line); background: var(--panel2); color: var(--text); }
+  .btn:hover { border-color: var(--green); }
+  .btn.primary { background: var(--blue); color: #0c1219; border-color: var(--blue); font-weight: 600; }
+  .btn.primary:hover { opacity: 0.9; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .lt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .lt-grid { grid-template-columns: 1fr; } }
+  .spinner { display: inline-flex; gap: 4px; align-items: center; color: var(--muted); font-size: 13px; font-family: 'IBM Plex Mono', monospace; }
+  .spinner .sd { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); animation: pulse 1s infinite ease-in-out; }
+  .spinner .sd:nth-child(2) { animation-delay: 0.15s; }
+  .spinner .sd:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes pulse { 0%,80%,100% { opacity: 0.25; } 40% { opacity: 1; } }
+  .finding-item { display: flex; gap: 8px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .finding-item:last-child { border-bottom: none; }
+  .finding-item .fi-icon { color: var(--amber); font-family: 'IBM Plex Mono', monospace; }
+  .empty-state { color: var(--muted); font-size: 13px; text-align: center; padding: 40px 10px; }
+
+  .demo-banner { background: linear-gradient(135deg, rgba(94,201,143,0.12), rgba(111,183,255,0.08)); border: 1px solid var(--green); border-radius: 10px; padding: 18px 22px; margin-bottom: 20px; }
+  .demo-eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--green); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+  .demo-banner h2 { margin: 0 0 6px; font-size: 18px; }
+  .demo-banner p { margin: 0; color: var(--muted); font-size: 13px; }
+  .stepper { display: flex; justify-content: space-between; margin: 20px 0 24px; position: relative; }
+  .stepper::before { content: ''; position: absolute; top: 15px; left: 5%; right: 5%; height: 1px; background: var(--line); z-index: 0; }
+  .step-item { display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; z-index: 1; flex: 1; cursor: pointer; }
+  .step-circle { width: 30px; height: 30px; border-radius: 50%; background: var(--panel); border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--muted); }
+  .step-item.active .step-circle { border-color: var(--amber); color: var(--amber); background: var(--panel2); }
+  .step-item.done .step-circle { border-color: var(--green); color: var(--green); }
+  .step-item span.step-label { font-size: 11px; color: var(--muted); text-align: center; }
+  .step-item.active span.step-label { color: var(--text); }
+  .demo-nav { display: flex; justify-content: space-between; margin-top: 20px; }
+  .step-count { color: var(--muted); font-size: 12px; font-family: 'IBM Plex Mono', monospace; align-self: center; }
+
+  .prose { font-size: 14px; line-height: 1.65; color: var(--text); }
+  .prose h3 { font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: var(--amber); margin: 26px 0 8px; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 12px; font-family: 'IBM Plex Mono', monospace; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div class="logo">NS</div>
+        <div>
+          <span>
+            <h1 style="display:inline;">NetSage AI</h1>
+            <span class="badge">CISCO LAB SAFETY GUARD</span>
+          </span>
+          <span class="tag">AI Network Troubleshooting Assistant with Deterministic Validation &amp; Human Oversight</span>
+        </div>
+      </div>
+    </div>
+    <div class="header-stats">
+      <div class="hstat"><div class="hlabel">Active Dataset</div><div class="hvalue">30 Scenarios</div></div>
+      <div class="hstat"><div class="hlabel">Human Agreement</div><div class="hvalue" style="color:var(--green);">83% Accepted</div></div>
+    </div>
+  </div>
+  <nav>
+    <button class="tab-btn active" data-view="overview">Dashboard Analytics</button>
+    <button class="tab-btn" data-view="explorer">Lab Dataset (30 Cases)</button>
+    <button class="tab-btn" data-view="live">Live AI Troubleshooter</button>
+    <button class="tab-btn" data-view="rai">Responsible AI Safety Log (5 Cases)</button>
+    <button class="tab-btn" data-view="demo">Guided Lab Demo</button>
+  </nav>
+</header>
+
+<main>
+
+  <section id="view-overview" class="view active">
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="slabel">Total Lab Dataset</div>
+        <div class="svalue" style="color:var(--blue);">30</div>
+        <div class="ssub">Across 8 networking domains</div>
+      </div>
+      <div class="stat-card">
+        <div class="slabel">Deterministic Rule Checks</div>
+        <div class="svalue" style="color:var(--green);">100%</div>
+        <div class="ssub">Instant static config validation</div>
+      </div>
+      <div class="stat-card">
+        <div class="slabel">Human Agreement Rate</div>
+        <div class="svalue" style="color:#c9a6ff;">83%</div>
+        <div class="ssub">Direct human acceptance</div>
+      </div>
+      <div class="stat-card">
+        <div class="slabel">Responsible AI Corrections</div>
+        <div class="svalue" style="color:var(--red);">5 Cases</div>
+        <div class="ssub">Documented AI flaw guardrails</div>
+      </div>
+    </div>
+
+    <div class="signal-chain">
+      <div class="node">30 CASES</div><div class="trace"></div>
+      <div class="node">RULE CHECKER</div><div class="trace"></div>
+      <div class="node">AI DIAGNOSIS</div><div class="trace"></div>
+      <div class="node">HUMAN REVIEW</div><div class="trace"></div>
+      <div class="node" style="border-color: var(--green); color: var(--green);">VERIFIED FIX</div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>Troubleshooting Cases by Domain</h2>
+        
+    <div class="bar-row">
+      <div class="bar-label">VLAN</div>
+      <div class="bar-track"><div class="bar-fill" style="width:100%;"></div></div>
+      <div class="bar-value">4</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Gateway</div>
+      <div class="bar-track"><div class="bar-fill" style="width:100%;"></div></div>
+      <div class="bar-value">4</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">DHCP</div>
+      <div class="bar-track"><div class="bar-fill" style="width:100%;"></div></div>
+      <div class="bar-value">4</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">DNS</div>
+      <div class="bar-track"><div class="bar-fill" style="width:100%;"></div></div>
+      <div class="bar-value">4</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Routing</div>
+      <div class="bar-track"><div class="bar-fill" style="width:100%;"></div></div>
+      <div class="bar-value">4</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">ACL</div>
+      <div class="bar-track"><div class="bar-fill" style="width:75%;"></div></div>
+      <div class="bar-value">3</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">NAT</div>
+      <div class="bar-track"><div class="bar-fill" style="width:75%;"></div></div>
+      <div class="bar-value">3</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Wireless</div>
+      <div class="bar-track"><div class="bar-fill" style="width:100%;"></div></div>
+      <div class="bar-value">4</div>
+    </div>
+      </div>
+      <div class="panel">
+        <h2>Human Oversight Decision Breakdown</h2>
+        <div class="hero-stat">
+          <div class="hero-number">83%</div>
+          <div class="hero-label">of AI diagnoses accepted as-is</div>
+        </div>
+        <div class="decision-bar"><div class="seg" style="width:83.3%; background:var(--green);" title="Accepted: 25"></div><div class="seg" style="width:16.7%; background:var(--red);" title="Rejected: 5"></div></div>
+        <div class="legend">
+          <span><span class="legend-dot" style="background:var(--green)"></span>Accepted (25)</span>
+          <span><span class="legend-dot" style="background:var(--amber)"></span>Edited (0)</span>
+          <span><span class="legend-dot" style="background:var(--red)"></span>Rejected (5)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>OSI Layer Fault Distribution</h2>
+        
+    <div class="bar-row">
+      <div class="bar-label">2</div>
+      <div class="bar-track"><div class="bar-fill" style="width:7%; background:var(--blue);"></div></div>
+      <div class="bar-value">1</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">3</div>
+      <div class="bar-track"><div class="bar-fill" style="width:13%; background:var(--blue);"></div></div>
+      <div class="bar-value">2</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">7</div>
+      <div class="bar-track"><div class="bar-fill" style="width:7%; background:var(--blue);"></div></div>
+      <div class="bar-value">1</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Layer 1</div>
+      <div class="bar-track"><div class="bar-fill" style="width:13%; background:var(--blue);"></div></div>
+      <div class="bar-value">2</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Layer 2</div>
+      <div class="bar-track"><div class="bar-fill" style="width:40%; background:var(--blue);"></div></div>
+      <div class="bar-value">6</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Layer 3</div>
+      <div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--blue);"></div></div>
+      <div class="bar-value">15</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Layer 4</div>
+      <div class="bar-track"><div class="bar-fill" style="width:20%; background:var(--blue);"></div></div>
+      <div class="bar-value">3</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Layer 7</div>
+      <div class="bar-track"><div class="bar-fill" style="width:27%; background:var(--blue);"></div></div>
+      <div class="bar-value">4</div>
+    </div>
+      </div>
+      <div class="panel">
+        <h2>NetSage AI Architecture Guidelines</h2>
+        <ol class="guidelines">
+          <li><b>Deterministic Check First:</b> fast Python rule checking handles standard syntax and static IP/VLAN checks before calling the AI.</li>
+          <li><b>Structured Prompt Engine:</b> enforces JSON output with root cause, confidence, evidence, next command, and fix steps.</li>
+          <li><b>Mandatory Human Oversight:</b> every AI recommendation requires a human engineer to Accept, Edit, or Reject before lab deployment.</li>
+          <li><b>Responsible AI Feedback Loop:</b> AI misdiagnoses are logged with root-cause analysis to continuously improve system guardrails.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-explorer" class="view">
+    <div class="explorer">
+      <div>
+        <div class="controls">
+          <input type="text" id="search" placeholder="Search symptoms, commands, fault keywords, or ID…">
+          <select id="filter-category"><option value="">Domain: All</option></select>
+          <select id="filter-decision">
+            <option value="">All reviews</option>
+            <option value="Accepted">Accepted</option>
+            <option value="Edited">Edited</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        </div>
+        <div class="case-list" id="case-list"></div>
+      </div>
+      <div class="detail" id="detail">
+        <div class="detail-empty">Select a case on the left to see the full symptom, show output, AI diagnosis, and human review verdict.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-live" class="view">
+    <div class="panel" style="margin-bottom:20px;">
+      <div class="lt-toolbar">
+        <select id="lt-select"></select>
+        <button class="btn" id="lt-run-rules">Run Rule Checker</button>
+        <button class="btn primary" id="lt-run-ai" disabled>Run AI Diagnosis</button>
+      </div>
+      <div id="lt-case-header"></div>
+    </div>
+    <div class="lt-grid">
+      <div class="panel">
+        <h2>CLI Show Command Outputs</h2>
+        <pre class="show-output" id="lt-show-output"></pre>
+        <h2 style="margin-top:20px;">Rule Checker Findings</h2>
+        <div id="lt-rules-output"><div class="empty-state">Click "Run Rule Checker" to scan the config for static faults.</div></div>
+      </div>
+      <div class="panel">
+        <h2>NetSage AI Structured Diagnosis</h2>
+        <div id="lt-ai-output"><div class="empty-state">Click "Run AI Diagnosis" to analyze the evidence and suggest a fix.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-rai" class="view">
+    <div class="panel" style="margin-bottom:20px;">
+      <h2>Responsible AI Governance &amp; Oversight Log</h2>
+      <p class="prose" style="margin:0;">Every AI response requires human verification before applying changes to live hardware. Below are 5 documented cases where human intervention corrected a flawed or hallucinated AI response.</p>
+    </div>
+    <div class="rai-layout">
+      <div id="rai-list"></div>
+      <div class="rai-detail" id="rai-detail"></div>
+    </div>
+  </section>
+
+  <section id="view-demo" class="view">
+    <div class="demo-banner">
+      <div class="demo-eyebrow">Step-by-step guided demo</div>
+      <h2>Broken Packet Tracer Lab: C001 Walkthrough</h2>
+      <p>Interactive demonstration of end-to-end troubleshooting: Symptom Report → CLI Capture → Rule Checker → AI Diagnosis → Human Review → Verification.</p>
+    </div>
+    <div class="stepper" id="demo-stepper"></div>
+    <div class="panel" id="demo-content"></div>
+    <div class="demo-nav">
+      <button class="btn" id="demo-back">Back</button>
+      <span class="step-count" id="demo-count"></span>
+      <button class="btn primary" id="demo-next">Next Step →</button>
+    </div>
+  </section>
+
+  <footer>NetSage AI · Cisco Applied AI Network Troubleshooting Helper · Human review is mandatory before any fix is applied.</footer>
+</main>
+
+<script>
+const DATA = [{"id": "C001", "category": "VLAN", "severity": "High", "osi_layer": "Layer 2", "symptom": "PC in Sales office gets no IP address at all; link light is on.", "topology_note": "PC connects to Fa0/5 on SW1, which trunks to SW2 then to the router-on-a-stick.", "show_output": "SW1# show interfaces fa0/5 switchport\nAdministrative Mode: static access\nOperational Mode: down\nAccess Mode VLAN: 1 (default)", "expected_fault": "Port assigned to default VLAN 1 instead of VLAN 20 (Sales), so DHCP scope for VLAN 20 never reaches it.", "next_command": "show vlan brief; show interfaces fa0/5 switchport", "fix_steps": "switchport access vlan 20 on Fa0/5; verify with show vlan brief; renew DHCP lease on PC.", "rule_findings": [{"check": "gateway_mismatch", "detail": "Configured gateway 0.0.0.0 does not match expected gateway 192.168.20.1."}, {"check": "gateway_missing", "detail": "No default gateway / IP configured on the client (likely failed DHCP or missing static config)."}, {"check": "vlan_mismatch", "detail": "Port VLAN is 1 but should be 20."}], "ai_root_cause": "Port assigned to default VLAN 1 instead of VLAN 20 (Sales), so DHCP scope for VLAN 20 never reaches it.", "ai_confidence": "medium", "ai_evidence": "Access Mode VLAN: 1 (default)", "ai_next_command": "show vlan brief", "ai_fix_steps": "switchport access vlan 20 on Fa0/5; verify with show vlan brief; renew DHCP lease on PC.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C002", "category": "VLAN", "severity": "Medium", "osi_layer": "Layer 2", "symptom": "Two PCs on the same switch cannot ping each other even though both show IPs in 192.168.30.0/24.", "topology_note": "PC-A on Fa0/1, PC-B on Fa0/2, same access switch, no router involved.", "show_output": "SW1# show vlan brief\nFa0/1 -> VLAN 30\nFa0/2 -> VLAN 31", "expected_fault": "Ports placed in different VLANs (30 vs 31) despite being on the same intended subnet.", "next_command": "show vlan brief; show mac address-table", "fix_steps": "Move Fa0/2 to VLAN 30 with switchport access vlan 30; re-test ping.", "rule_findings": [{"check": "vlan_mismatch", "detail": "Port VLAN is 31 but should be 30."}], "ai_root_cause": "Likely a missing default route on the upstream router.", "ai_confidence": "low", "ai_evidence": "Fa0/2 -> VLAN 31", "ai_next_command": "show vlan brief", "ai_fix_steps": "Move Fa0/2 to VLAN 30 with switchport access vlan 30; re-test ping.", "ai_mode": "demo", "decision": "Rejected", "rationale": "AI root cause did not match the actual fault category; a human re-diagnosed the case using the rule-checker findings and show output."}, {"id": "C003", "category": "VLAN", "severity": "High", "osi_layer": "Layer 3", "symptom": "New printer on VLAN 40 is unreachable from every other VLAN, but pingable from PCs on VLAN 40.", "topology_note": "Router-on-a-stick with sub-interfaces for VLAN 10/20/30/40 on Gi0/0.", "show_output": "R1# show ip interface brief\nGi0/0.40 unassigned administratively down", "expected_fault": "VLAN 40 sub-interface exists in the switch trunk but the router sub-interface was never brought up / IP not assigned.", "next_command": "show ip interface brief; show running-config interface gi0/0.40", "fix_steps": "Assign ip address 192.168.40.1 255.255.255.0 on Gi0/0.40, no shutdown on Gi0/0, confirm encapsulation dot1Q 40.", "rule_findings": [{"check": "interface_down", "detail": "Relevant interface is administratively/operationally down."}, {"check": "missing_route", "detail": "Destination network is absent from the routing table."}], "ai_root_cause": "VLAN 40 sub-interface exists in the switch trunk but the router sub-interface was never brought up / IP not assigned.", "ai_confidence": "high", "ai_evidence": "Gi0/0.40 unassigned administratively down", "ai_next_command": "show ip interface brief", "ai_fix_steps": "Assign ip address 192.168.40.1 255.255.255.0 on Gi0/0.40, no shutdown on Gi0/0, confirm encapsulation dot1Q 40.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C004", "category": "VLAN", "severity": "Medium", "osi_layer": "Layer 2", "symptom": "Voice VLAN phone registers but data PC behind it loses network access intermittently.", "topology_note": "Cisco IP phone with PC pass-through on Fa0/8, voice VLAN 50, data VLAN 10.", "show_output": "SW1# show interfaces fa0/8 switchport\nVoice VLAN: 50\nAccess Mode VLAN: none configured", "expected_fault": "Access (data) VLAN not set on the port, so the daisy-chained PC has no consistent VLAN membership.", "next_command": "show interfaces fa0/8 switchport", "fix_steps": "switchport access vlan 10 and switchport voice vlan 50 on Fa0/8.", "rule_findings": [{"check": "vlan_mismatch", "detail": "Port VLAN is none but should be 10."}], "ai_root_cause": "Access (data) VLAN not set on the port, so the daisy-chained PC has no consistent VLAN membership.", "ai_confidence": "high", "ai_evidence": "Access Mode VLAN: none configured", "ai_next_command": "show interfaces fa0/8 switchport", "ai_fix_steps": "switchport access vlan 10 and switchport voice vlan 50 on Fa0/8.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C005", "category": "Gateway", "severity": "High", "osi_layer": "Layer 3", "symptom": "PC can ping other devices on its own subnet but nothing beyond it.", "topology_note": "PC static IP 10.10.5.20/24 in the Engineering VLAN.", "show_output": "C:\\>ipconfig\nIPv4 Address: 10.10.5.20\nSubnet Mask: 255.255.255.0\nDefault Gateway: 10.10.5.254", "expected_fault": "Default gateway typo (.254) instead of the router's real interface address (.1).", "next_command": "show ip interface brief on R1; ping 10.10.5.1 from PC", "fix_steps": "Correct PC gateway to 10.10.5.1 (or DHCP option 3 if scope-assigned); re-test.", "rule_findings": [{"check": "gateway_mismatch", "detail": "Configured gateway 10.10.5.254 does not match expected gateway 10.10.5.1."}], "ai_root_cause": "Likely a DNS server that is unreachable.", "ai_confidence": "medium", "ai_evidence": "Default Gateway: 10.10.5.254", "ai_next_command": "show ip interface brief on R1", "ai_fix_steps": "Correct PC gateway to 10.10.5.1 (or DHCP option 3 if scope-assigned); re-test.", "ai_mode": "demo", "decision": "Rejected", "rationale": "AI root cause did not match the actual fault category; a human re-diagnosed the case using the rule-checker findings and show output."}, {"id": "C006", "category": "Gateway", "severity": "Critical", "osi_layer": "Layer 1/3", "symptom": "Entire VLAN 60 lost internet access after a router config change this morning.", "topology_note": "Router Gi0/1 is the gateway for VLAN 60 (172.16.6.0/24).", "show_output": "R1# show ip interface brief\nGigabitEthernet0/1  172.16.6.1  YES manual administratively down down", "expected_fault": "Gateway interface administratively shut down after the change window.", "next_command": "show ip interface brief; show interfaces gi0/1", "fix_steps": "no shutdown on Gi0/1; verify line protocol up/up.", "rule_findings": [{"check": "interface_down", "detail": "Relevant interface is administratively/operationally down."}], "ai_root_cause": "Gateway interface administratively shut down after the change window.", "ai_confidence": "high", "ai_evidence": "GigabitEthernet0/1  172.16.6.1  YES manual administratively down down", "ai_next_command": "show ip interface brief", "ai_fix_steps": "no shutdown on Gi0/1; verify line protocol up/up.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C007", "category": "Gateway", "severity": "Medium", "osi_layer": "Layer 3", "symptom": "Half the PCs on a subnet reach the internet, half don't, no obvious pattern.", "topology_note": "Static IPs handed out inconsistently across a 50-host lab.", "show_output": "C:\\>ipconfig  (failing PC)\nDefault Gateway: 192.168.8.1\nSubnet Mask: 255.255.255.128", "expected_fault": "Subnet mask too small (/25 instead of /24) puts some hosts in a different broadcast domain than the real gateway.", "next_command": "show running-config interface (router); ipconfig /all on failing hosts", "fix_steps": "Standardize mask to 255.255.255.0 on all hosts and the DHCP scope; remove static overrides.", "rule_findings": [{"check": "subnet_mask_mismatch", "detail": "Non-standard mask 255.255.255.128 found (expected 255.255.255.0 for this lab)."}], "ai_root_cause": "Subnet mask too small (/25 instead of /24) puts some hosts in a different broadcast domain than the real gateway.", "ai_confidence": "medium", "ai_evidence": "Subnet Mask: 255.255.255.128", "ai_next_command": "show running-config interface (router)", "ai_fix_steps": "Standardize mask to 255.255.255.0 on all hosts and the DHCP scope; remove static overrides.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C008", "category": "Gateway", "severity": "Medium", "osi_layer": "Layer 3", "symptom": "New laptop can't get past its own subnet; older laptops on the same desk work fine.", "topology_note": "Same switch port profile, same VLAN, DHCP-assigned addressing.", "show_output": "C:\\>ipconfig /all (new laptop)\nDefault Gateway: (none)", "expected_fault": "DHCP-assigned address came from a rogue/backup scope with no default-router option configured.", "next_command": "show ip dhcp binding; show run | section dhcp", "fix_steps": "Add default-router 192.168.15.1 to the DHCP pool; release/renew on the laptop.", "rule_findings": [{"check": "gateway_mismatch", "detail": "Configured gateway 0.0.0.0 does not match expected gateway 192.168.15.1."}, {"check": "gateway_missing", "detail": "No default gateway / IP configured on the client (likely failed DHCP or missing static config)."}], "ai_root_cause": "DHCP-assigned address came from a rogue/backup scope with no default-router option configured.", "ai_confidence": "high", "ai_evidence": "Default Gateway: (none)", "ai_next_command": "show ip dhcp binding", "ai_fix_steps": "Add default-router 192.168.15.1 to the DHCP pool; release/renew on the laptop.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C009", "category": "DHCP", "severity": "High", "osi_layer": "Layer 3/7", "symptom": "Brand-new lab PCs never receive an IP address; ipconfig shows APIPA 169.254.x.x.", "topology_note": "DHCP relay (ip helper-address) configured on the VLAN 70 SVI.", "show_output": "R1# show ip dhcp pool\n%No DHCP pools configured", "expected_fault": "No DHCP pool exists for VLAN 70's subnet on the DHCP server/router.", "next_command": "show ip dhcp pool; show run | section dhcp", "fix_steps": "Create ip dhcp pool VLAN70 with network 192.168.70.0 /24, default-router 192.168.70.1, dns-server; verify ip helper-address on SVI.", "rule_findings": [{"check": "subnet_mask_mismatch", "detail": "Non-standard mask 255.255.0.0 found (expected 255.255.255.0 for this lab)."}, {"check": "gateway_mismatch", "detail": "Configured gateway 0.0.0.0 does not match expected gateway 192.168.70.1."}, {"check": "gateway_missing", "detail": "No default gateway / IP configured on the client (likely failed DHCP or missing static config)."}, {"check": "dhcp_pool_missing", "detail": "No DHCP pool configured for this subnet."}], "ai_root_cause": "No DHCP pool exists for VLAN 70's subnet on the DHCP server/router.", "ai_confidence": "high", "ai_evidence": "%No DHCP pools configured", "ai_next_command": "show ip dhcp pool", "ai_fix_steps": "Create ip dhcp pool VLAN70 with network 192.168.70.0 /24, default-router 192.168.70.1, dns-server; verify ip helper-address on SVI.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C010", "category": "DHCP", "severity": "Medium", "osi_layer": "Layer 3", "symptom": "Several PCs on VLAN 80 get IPs, but two report an 'IP address conflict' error.", "topology_note": "Lab has a statically-addressed print server inside the DHCP scope range.", "show_output": "Server# show ip dhcp conflict\nIP address 192.168.80.55  Detection method: Ping", "expected_fault": "Static device address overlaps the DHCP pool range, causing duplicate-IP conflicts.", "next_command": "show ip dhcp conflict; show arp", "fix_steps": "Exclude the static range with ip dhcp excluded-address, or re-IP the print server outside the pool.", "rule_findings": [{"check": "duplicate_ip", "detail": "Duplicate IP detected on segment for 192.168.80.55."}], "ai_root_cause": "Static device address overlaps the DHCP pool range, causing duplicate-IP conflicts.", "ai_confidence": "high", "ai_evidence": "IP address 192.168.80.55  Detection method: Ping", "ai_next_command": "show ip dhcp conflict", "ai_fix_steps": "Exclude the static range with ip dhcp excluded-address, or re-IP the print server outside the pool.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C011", "category": "DHCP", "severity": "High", "osi_layer": "Layer 3", "symptom": "Remote VLAN across a router hop gets no DHCP lease; local VLAN on the DHCP router works fine.", "topology_note": "DHCP server lives on R1; clients are on VLAN 90 behind R2, one hop away.", "show_output": "R2# show run interface vlan90\ninterface Vlan90\n ip address 192.168.90.1 255.255.255.0", "expected_fault": "Missing ip helper-address on the remote SVI, so DHCP broadcasts never reach the server across the router hop.", "next_command": "show run interface vlan90; show ip dhcp binding on R1", "fix_steps": "Add ip helper-address <DHCP-server-IP> under interface Vlan90 on R2.", "rule_findings": [{"check": "gateway_mismatch", "detail": "Configured gateway 0.0.0.0 does not match expected gateway 192.168.90.1."}, {"check": "gateway_missing", "detail": "No default gateway / IP configured on the client (likely failed DHCP or missing static config)."}], "ai_root_cause": "Missing ip helper-address on the remote SVI, so DHCP broadcasts never reach the server across the router hop.", "ai_confidence": "high", "ai_evidence": " ip address 192.168.90.1 255.255.255.0", "ai_next_command": "show run interface vlan90", "ai_fix_steps": "Add ip helper-address <DHCP-server-IP> under interface Vlan90 on R2.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C012", "category": "DHCP", "severity": "Medium", "osi_layer": "Layer 7", "symptom": "PCs get an IP and gateway but no web pages load by name (IP addresses work fine).", "topology_note": "DHCP pool serves VLAN 100.", "show_output": "R1# show run | section dhcp\nip dhcp pool VLAN100\n network 192.168.100.0 255.255.255.0\n default-router 192.168.100.1", "expected_fault": "DHCP pool is missing the dns-server option, so clients have no resolver configured.", "next_command": "show run | section dhcp; nslookup on PC", "fix_steps": "Add dns-server 8.8.8.8 (or internal DNS IP) to the DHCP pool; renew lease.", "rule_findings": [{"check": "dns_unreachable", "detail": "Configured DNS server is unreachable or missing."}], "ai_root_cause": "Likely a duplicate IP address on the segment.", "ai_confidence": "low", "ai_evidence": " default-router 192.168.100.1", "ai_next_command": "show run | section dhcp", "ai_fix_steps": "Add dns-server 8.8.8.8 (or internal DNS IP) to the DHCP pool; renew lease.", "ai_mode": "demo", "decision": "Rejected", "rationale": "AI root cause did not match the actual fault category; a human re-diagnosed the case using the rule-checker findings and show output."}, {"id": "C013", "category": "DNS", "severity": "Medium", "osi_layer": "Layer 7", "symptom": "Ping to 8.8.8.8 works but ping to www.cisco.com fails with 'could not find host'.", "topology_note": "Client configured with a single DNS server statically.", "show_output": "C:\\>nslookup www.cisco.com\nDNS request timed out.", "expected_fault": "Configured DNS server address is unreachable / wrong IP, so name resolution fails while routing is fine.", "next_command": "ping <dns-server-ip>; nslookup www.cisco.com", "fix_steps": "Correct the DNS server IP on the client/DHCP pool to a reachable resolver; re-test nslookup.", "rule_findings": [{"check": "dns_unreachable", "detail": "Configured DNS server is unreachable or missing."}], "ai_root_cause": "Configured DNS server address is unreachable / wrong IP, so name resolution fails while routing is fine.", "ai_confidence": "medium", "ai_evidence": "DNS request timed out.", "ai_next_command": "ping <dns-server-ip>", "ai_fix_steps": "Correct the DNS server IP on the client/DHCP pool to a reachable resolver; re-test nslookup.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C014", "category": "DNS", "severity": "Medium", "osi_layer": "Layer 7", "symptom": "Internal server names resolve fine, but no internet domain names resolve.", "topology_note": "Internal DNS server has no forwarder configured for external lookups.", "show_output": "DNS1# show hosts (server config)\nForwarder: none configured", "expected_fault": "Internal DNS server lacks a forwarder to a public resolver for non-local domains.", "next_command": "nslookup internal-host; nslookup www.cisco.com", "fix_steps": "Configure a forwarder (e.g., 8.8.8.8) on the internal DNS server for non-authoritative queries.", "rule_findings": [], "ai_root_cause": "Internal DNS server lacks a forwarder to a public resolver for non-local domains.", "ai_confidence": "high", "ai_evidence": "Forwarder: none configured", "ai_next_command": "nslookup internal-host", "ai_fix_steps": "Configure a forwarder (e.g., 8.8.8.8) on the internal DNS server for non-authoritative queries.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C015", "category": "DNS", "severity": "Medium", "osi_layer": "Layer 7", "symptom": "Browsing works from wired PCs, but wireless clients on the same building get 'server not found'.", "topology_note": "Wireless VLAN uses a separate DHCP pool from the wired VLAN.", "show_output": "R1# show run | section dhcp\nip dhcp pool WIFI\n network 192.168.45.0 255.255.255.0\n default-router 192.168.45.1", "expected_fault": "Wireless DHCP pool is missing the dns-server line that the wired pool has, so only wireless clients lack resolution.", "next_command": "show run | section dhcp; compare wired vs wifi pools", "fix_steps": "Add dns-server option to the WIFI DHCP pool to match the wired pool.", "rule_findings": [{"check": "dns_unreachable", "detail": "Configured DNS server is unreachable or missing."}], "ai_root_cause": "Wireless DHCP pool is missing the dns-server line that the wired pool has, so only wireless clients lack resolution.", "ai_confidence": "high", "ai_evidence": " default-router 192.168.45.1", "ai_next_command": "show run | section dhcp", "ai_fix_steps": "Add dns-server option to the WIFI DHCP pool to match the wired pool.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C016", "category": "DNS", "severity": "Low", "osi_layer": "Layer 4", "symptom": "One specific site never loads for anyone, all other sites are fine.", "topology_note": "Firewall/ACL sits between the LAN and the internet edge router.", "show_output": "R1# show access-lists 110\n10 deny tcp any host 93.184.216.34 eq 443\n20 permit ip any any", "expected_fault": "An ACL entry explicitly blocks HTTPS to that one destination IP, unrelated to DNS itself (DNS resolves fine, TCP is filtered).", "next_command": "show access-lists 110; nslookup <site>", "fix_steps": "Remove or scope the deny line in ACL 110 once the block is confirmed unintended.", "rule_findings": [{"check": "acl_blocking", "detail": "An ACL is actively blocking traffic relevant to this symptom."}], "ai_root_cause": "An ACL entry explicitly blocks HTTPS to that one destination IP, unrelated to DNS itself (DNS resolves fine, TCP is filtered).", "ai_confidence": "medium", "ai_evidence": "20 permit ip any any", "ai_next_command": "show access-lists 110", "ai_fix_steps": "Remove or scope the deny line in ACL 110 once the block is confirmed unintended.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C017", "category": "Routing", "severity": "High", "osi_layer": "Layer 3", "symptom": "Branch office can reach HQ servers but HQ users cannot reach branch servers.", "topology_note": "Static routes configured only on the branch router, none on HQ router for the branch subnet.", "show_output": "HQ-R1# show ip route\n(no entry for 10.20.0.0/24)", "expected_fault": "Missing static/return route on HQ router for the branch subnet \u2014 a one-way routing gap.", "next_command": "show ip route on HQ-R1; traceroute from HQ to branch", "fix_steps": "Add ip route 10.20.0.0 255.255.255.0 <next-hop> on HQ-R1 (or enable the routing protocol on that link).", "rule_findings": [{"check": "missing_route", "detail": "Destination network is absent from the routing table."}], "ai_root_cause": "Missing static/return route on HQ router for the branch subnet \u2014 a one-way routing gap.", "ai_confidence": "high", "ai_evidence": "(no entry for 10.20.0.0/24)", "ai_next_command": "show ip route on HQ-R1", "ai_fix_steps": "Add ip route 10.20.0.0 255.255.255.0 <next-hop> on HQ-R1 (or enable the routing protocol on that link).", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C018", "category": "Routing", "severity": "High", "osi_layer": "Layer 3", "symptom": "OSPF neighbors never form between two directly-connected routers.", "topology_note": "Both routers configured for OSPF area 0 on the link.", "show_output": "R1# show ip ospf interface brief\nGi0/0  1  0  10.1.1.1/24  10  DOWN  0/0\nR2 Gi0/0 configured with area 1", "expected_fault": "OSPF area mismatch between the two routers on the same link (area 0 vs area 1).", "next_command": "show ip ospf interface brief; show ip ospf neighbor", "fix_steps": "Correct the network statement/area on R2 so both sides advertise area 0 for that link.", "rule_findings": [{"check": "missing_route", "detail": "Destination network is absent from the routing table."}], "ai_root_cause": "Likely an ACL silently blocking the traffic.", "ai_confidence": "low", "ai_evidence": "R2 Gi0/0 configured with area 1", "ai_next_command": "show ip ospf interface brief", "ai_fix_steps": "Correct the network statement/area on R2 so both sides advertise area 0 for that link.", "ai_mode": "demo", "decision": "Rejected", "rationale": "AI root cause did not match the actual fault category; a human re-diagnosed the case using the rule-checker findings and show output."}, {"id": "C019", "category": "Routing", "severity": "Medium", "osi_layer": "Layer 3", "symptom": "Traffic to a remote subnet takes an unexpectedly slow path through a backup link.", "topology_note": "Two static routes exist to the same destination with different administrative distances.", "show_output": "R1# show ip route 172.20.0.0\nGateway of last resort via backup link, AD 1 (floating route active)", "expected_fault": "Primary route's administrative distance is higher than the intended backup route, so the backup is always preferred.", "next_command": "show ip route 172.20.0.0; show run | include ip route", "fix_steps": "Set the backup static route's AD higher (e.g., 200) than the primary link's AD so it only activates on failover.", "rule_findings": [], "ai_root_cause": "Primary route's administrative distance is higher than the intended backup route, so the backup is always preferred.", "ai_confidence": "medium", "ai_evidence": "Gateway of last resort via backup link, AD 1 (floating route active)", "ai_next_command": "show ip route 172.20.0.0", "ai_fix_steps": "Set the backup static route's AD higher (e.g., 200) than the primary link's AD so it only activates on failover.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C020", "category": "Routing", "severity": "High", "osi_layer": "Layer 3", "symptom": "Newly added subnet is reachable from directly-connected routers but not from two hops away.", "topology_note": "EIGRP running across three routers; new subnet was added on R3.", "show_output": "R3# show ip protocols\nRouting for Networks:\n  10.1.1.0/24 (missing 10.30.0.0/24)", "expected_fault": "New subnet was never added to the EIGRP network statement on R3, so it isn't advertised beyond directly-connected routers.", "next_command": "show ip protocols; show ip route eigrp", "fix_steps": "Add network 10.30.0.0 0.0.0.255 area/AS statement under EIGRP config on R3.", "rule_findings": [{"check": "missing_route", "detail": "Destination network is absent from the routing table."}], "ai_root_cause": "New subnet was never added to the EIGRP network statement on R3, so it isn't advertised beyond directly-connected routers.", "ai_confidence": "high", "ai_evidence": "  10.1.1.0/24 (missing 10.30.0.0/24)", "ai_next_command": "show ip protocols", "ai_fix_steps": "Add network 10.30.0.0 0.0.0.255 area/AS statement under EIGRP config on R3.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C021", "category": "ACL", "severity": "Medium", "osi_layer": "Layer 4", "symptom": "Server admins can SSH to the server, but the helpdesk VLAN suddenly cannot, right after an ACL update.", "topology_note": "Extended ACL applied inbound on the server's gateway interface.", "show_output": "R1# show access-lists 101\n10 permit tcp 192.168.60.0 0.0.0.255 host 192.168.90.10 eq 22\n20 deny ip any any", "expected_fault": "ACL only permits SSH from the admin subnet (192.168.60.0/24); the helpdesk subnet isn't in any permit line and hits the implicit/explicit deny.", "next_command": "show access-lists 101; show ip interface gi0/1 | include access list", "fix_steps": "Add a permit line for 192.168.65.0/24 (helpdesk) before the deny, or restructure the ACL by role.", "rule_findings": [{"check": "acl_blocking", "detail": "An ACL is actively blocking traffic relevant to this symptom."}], "ai_root_cause": "ACL only permits SSH from the admin subnet (192.168.60.0/24); the helpdesk subnet isn't in any permit line and hits the implicit/explicit deny.", "ai_confidence": "medium", "ai_evidence": "20 deny ip any any", "ai_next_command": "show access-lists 101", "ai_fix_steps": "Add a permit line for 192.168.65.0/24 (helpdesk) before the deny, or restructure the ACL by role.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C022", "category": "ACL", "severity": "Critical", "osi_layer": "Layer 3", "symptom": "Guest Wi-Fi users can reach an internal file server they should never see.", "topology_note": "Guest VLAN intended to be isolated from internal VLANs by ACL on the core switch SVI.", "show_output": "Core# show access-lists GUEST_ISOLATE\n(access-list GUEST_ISOLATE not applied to any interface)", "expected_fault": "Guest-isolation ACL exists but was never applied to the guest VLAN's SVI \u2014 a security-relevant misconfiguration.", "next_command": "show ip interface vlan99 | include access list; show access-lists GUEST_ISOLATE", "fix_steps": "Apply ip access-group GUEST_ISOLATE in under interface Vlan99; verify guest traffic to internal subnets is now denied.", "rule_findings": [], "ai_root_cause": "Guest-isolation ACL exists but was never applied to the guest VLAN's SVI \u2014 a security-relevant misconfiguration.", "ai_confidence": "high", "ai_evidence": "(access-list GUEST_ISOLATE not applied to any interface)", "ai_next_command": "show ip interface vlan99 | include access list", "ai_fix_steps": "Apply ip access-group GUEST_ISOLATE in under interface Vlan99; verify guest traffic to internal subnets is now denied.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C023", "category": "ACL", "severity": "Medium", "osi_layer": "Layer 4", "symptom": "Remote management via HTTPS to a switch works from the NOC but times out from the new backup NOC subnet.", "topology_note": "Management ACL on the switch's vty/HTTPS access list was written before the backup NOC subnet existed.", "show_output": "SW1# show ip access-lists MGMT\n10 permit tcp host 192.168.1.10 any eq 443\n20 deny ip any any", "expected_fault": "Management ACL only allow-lists the primary NOC host; the new backup NOC subnet was never added.", "next_command": "show ip access-lists MGMT", "fix_steps": "Add permit tcp 192.168.5.0 0.0.0.255 any eq 443 above the deny; re-test HTTPS access.", "rule_findings": [{"check": "acl_blocking", "detail": "An ACL is actively blocking traffic relevant to this symptom."}], "ai_root_cause": "Management ACL only allow-lists the primary NOC host; the new backup NOC subnet was never added.", "ai_confidence": "high", "ai_evidence": "20 deny ip any any", "ai_next_command": "show ip access-lists MGMT", "ai_fix_steps": "Add permit tcp 192.168.5.0 0.0.0.255 any eq 443 above the deny; re-test HTTPS access.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C024", "category": "NAT", "severity": "Critical", "osi_layer": "Layer 3", "symptom": "Internal PCs can ping the ISP-side router interface but no internet websites load.", "topology_note": "Edge router configured for PAT (NAT overload) to the ISP.", "show_output": "R1# show ip nat translations\n(no translations present)\nR1# show run | include ip nat\n(no output)", "expected_fault": "NAT/PAT is not configured at all on the edge router, so internal private addresses are never translated to the public IP.", "next_command": "show ip nat translations; show run | include ip nat", "fix_steps": "Configure ip nat inside/outside on the correct interfaces, an inside-source list, and overload; verify translations build.", "rule_findings": [{"check": "nat_incomplete", "detail": "NAT configuration is no for this segment."}], "ai_root_cause": "Likely an ACL silently blocking the traffic.", "ai_confidence": "medium", "ai_evidence": "(no output)", "ai_next_command": "show ip nat translations", "ai_fix_steps": "Configure ip nat inside/outside on the correct interfaces, an inside-source list, and overload; verify translations build.", "ai_mode": "demo", "decision": "Rejected", "rationale": "AI root cause did not match the actual fault category; a human re-diagnosed the case using the rule-checker findings and show output."}, {"id": "C025", "category": "NAT", "severity": "High", "osi_layer": "Layer 3", "symptom": "Internet worked yesterday, today every internal host fails to browse; internal routing is fine.", "topology_note": "Edge router NAT config was present but the inside interface was re-cabled during maintenance.", "show_output": "R1# show ip nat statistics\nInside interfaces: (none)\nOutside interfaces: Gi0/1", "expected_fault": "No interface is marked 'ip nat inside' anymore (likely removed or moved during maintenance), so NAT never triggers.", "next_command": "show ip nat statistics; show run interface gi0/0", "fix_steps": "Re-apply ip nat inside on the LAN-facing interface (e.g., Gi0/0); confirm ip nat outside remains on Gi0/1.", "rule_findings": [{"check": "nat_incomplete", "detail": "NAT configuration is no for this segment."}], "ai_root_cause": "No interface is marked 'ip nat inside' anymore (likely removed or moved during maintenance), so NAT never triggers.", "ai_confidence": "high", "ai_evidence": "Outside interfaces: Gi0/1", "ai_next_command": "show ip nat statistics", "ai_fix_steps": "Re-apply ip nat inside on the LAN-facing interface (e.g., Gi0/0); confirm ip nat outside remains on Gi0/1.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C026", "category": "NAT", "severity": "Medium", "osi_layer": "Layer 3", "symptom": "One department's PCs can't reach the internet while every other department can, same edge router.", "topology_note": "NAT inside-source access-list defines which subnets get translated.", "show_output": "R1# show access-lists 1\n10 permit 192.168.10.0 0.0.0.255\n20 permit 192.168.20.0 0.0.0.255\n(192.168.30.0/24 absent)", "expected_fault": "The affected department's subnet (192.168.30.0/24) is missing from the NAT inside-source ACL, so it's never translated.", "next_command": "show access-lists 1; show ip nat translations", "fix_steps": "Add permit 192.168.30.0 0.0.0.255 to ACL 1 used by the NAT overload statement.", "rule_findings": [{"check": "nat_incomplete", "detail": "NAT configuration is partial for this segment."}], "ai_root_cause": "The affected department's subnet (192.168.30.0/24) is missing from the NAT inside-source ACL, so it's never translated.", "ai_confidence": "high", "ai_evidence": "(192.168.30.0/24 absent)", "ai_next_command": "show access-lists 1", "ai_fix_steps": "Add permit 192.168.30.0 0.0.0.255 to ACL 1 used by the NAT overload statement.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C027", "category": "Wireless", "severity": "High", "osi_layer": "Layer 2", "symptom": "Laptop shows connected to the corporate SSID with full signal but has no network access.", "topology_note": "WLAN mapped to VLAN 110 on the WLC; AP is on a trunk to the access switch.", "show_output": "SW1# show interfaces gi0/1 trunk\nVlans allowed on trunk: 1,10,20,30,100\n(VLAN 110 not listed)", "expected_fault": "VLAN 110 (the WLAN's VLAN) is not permitted on the AP's trunk link, so wireless traffic is dropped at the switch.", "next_command": "show interfaces gi0/1 trunk; show interfaces gi0/1 switchport", "fix_steps": "switchport trunk allowed vlan add 110 on the AP-facing trunk port.", "rule_findings": [{"check": "vlan_mismatch", "detail": "Port VLAN is pruned but should be 110."}], "ai_root_cause": "VLAN 110 (the WLAN's VLAN) is not permitted on the AP's trunk link, so wireless traffic is dropped at the switch.", "ai_confidence": "medium", "ai_evidence": "(VLAN 110 not listed)", "ai_next_command": "show interfaces gi0/1 trunk", "ai_fix_steps": "switchport trunk allowed vlan add 110 on the AP-facing trunk port.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C028", "category": "Wireless", "severity": "Critical", "osi_layer": "Layer 2/3", "symptom": "Guest Wi-Fi clients can reach the internet but also an internal server they shouldn't see.", "topology_note": "Guest WLAN was supposed to be isolated by the ACL from case C020, revisited from the wireless side.", "show_output": "WLC# show wlan 2\nInterface/Interface Group: management (expected: guest)", "expected_fault": "Guest WLAN is bound to the management interface/VLAN instead of the dedicated guest VLAN, bypassing isolation entirely.", "next_command": "show wlan 2; show interface group", "fix_steps": "Rebind the guest WLAN's interface/interface group to VLAN 99 (guest); confirm the GUEST_ISOLATE ACL from C020 is applied there.", "rule_findings": [{"check": "gateway_mismatch", "detail": "Configured gateway 192.168.1.1 does not match expected gateway 192.168.99.1."}, {"check": "vlan_mismatch", "detail": "Port VLAN is 1 but should be 99."}], "ai_root_cause": "Guest WLAN is bound to the management interface/VLAN instead of the dedicated guest VLAN, bypassing isolation entirely.", "ai_confidence": "medium", "ai_evidence": "Interface/Interface Group: management (expected: guest)", "ai_next_command": "show wlan 2", "ai_fix_steps": "Rebind the guest WLAN's interface/interface group to VLAN 99 (guest); confirm the GUEST_ISOLATE ACL from C020 is applied there.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C029", "category": "Wireless", "severity": "Medium", "osi_layer": "Layer 1/2", "symptom": "Devices connect to Wi-Fi and get an IP, but disconnect and reconnect every few minutes.", "topology_note": "Two APs with overlapping coverage on the same channel and similar signal strength.", "show_output": "AP1# show channel\nChannel 6, Power 20dBm\nAP2# show channel\nChannel 6, Power 20dBm", "expected_fault": "Co-channel interference: adjacent APs on the same channel causing repeated roaming/disassociation.", "next_command": "show channel on both APs; site survey", "fix_steps": "Stagger channels (e.g., AP1 on 1, AP2 on 11) or enable RRM/auto channel assignment.", "rule_findings": [], "ai_root_cause": "Co-channel interference: adjacent APs on the same channel causing repeated roaming/disassociation.", "ai_confidence": "high", "ai_evidence": "Channel 6, Power 20dBm", "ai_next_command": "show channel on both APs", "ai_fix_steps": "Stagger channels (e.g., AP1 on 1, AP2 on 11) or enable RRM/auto channel assignment.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}, {"id": "C030", "category": "Wireless", "severity": "Low", "osi_layer": "Layer 2", "symptom": "Only one specific laptop model fails to join the WPA2-Enterprise SSID; others join fine.", "topology_note": "RADIUS/802.1X authentication against a shared secret on the WLC.", "show_output": "WLC# show client detail <mac>\nStatus: 802.1X auth failed, EAP timeout", "expected_fault": "Client-side certificate/profile issue on that laptop model (expired or mismatched cert), not an infrastructure fault.", "next_command": "show client detail <mac>; check RADIUS auth logs", "fix_steps": "Reissue/renew the client certificate or Wi-Fi profile on the affected laptop; confirm RADIUS accepts retry.", "rule_findings": [{"check": "gateway_mismatch", "detail": "Configured gateway 0.0.0.0 does not match expected gateway 192.168.110.1."}, {"check": "gateway_missing", "detail": "No default gateway / IP configured on the client (likely failed DHCP or missing static config)."}], "ai_root_cause": "Client-side certificate/profile issue on that laptop model (expired or mismatched cert), not an infrastructure fault.", "ai_confidence": "high", "ai_evidence": "Status: 802.1X auth failed, EAP timeout", "ai_next_command": "show client detail <mac>", "ai_fix_steps": "Reissue/renew the client certificate or Wi-Fi profile on the affected laptop; confirm RADIUS accepts retry.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."}];
+const DEMO_CASE = {"id": "C001", "category": "VLAN", "severity": "High", "osi_layer": "Layer 2", "symptom": "PC in Sales office gets no IP address at all; link light is on.", "topology_note": "PC connects to Fa0/5 on SW1, which trunks to SW2 then to the router-on-a-stick.", "show_output": "SW1# show interfaces fa0/5 switchport\nAdministrative Mode: static access\nOperational Mode: down\nAccess Mode VLAN: 1 (default)", "expected_fault": "Port assigned to default VLAN 1 instead of VLAN 20 (Sales), so DHCP scope for VLAN 20 never reaches it.", "next_command": "show vlan brief; show interfaces fa0/5 switchport", "fix_steps": "switchport access vlan 20 on Fa0/5; verify with show vlan brief; renew DHCP lease on PC.", "rule_findings": [{"check": "gateway_mismatch", "detail": "Configured gateway 0.0.0.0 does not match expected gateway 192.168.20.1."}, {"check": "gateway_missing", "detail": "No default gateway / IP configured on the client (likely failed DHCP or missing static config)."}, {"check": "vlan_mismatch", "detail": "Port VLAN is 1 but should be 20."}], "ai_root_cause": "Port assigned to default VLAN 1 instead of VLAN 20 (Sales), so DHCP scope for VLAN 20 never reaches it.", "ai_confidence": "medium", "ai_evidence": "Access Mode VLAN: 1 (default)", "ai_next_command": "show vlan brief", "ai_fix_steps": "switchport access vlan 20 on Fa0/5; verify with show vlan brief; renew DHCP lease on PC.", "ai_mode": "demo", "decision": "Accepted", "rationale": "AI correctly identified the fault category with reasonable confidence."};
+
+function escapeHtml(s) {
+  return (s || '').toString().replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-' + btn.dataset.view).classList.add('active');
+  });
+});
+
+const listEl = document.getElementById('case-list');
+const detailEl = document.getElementById('detail');
+const searchEl = document.getElementById('search');
+const catEl = document.getElementById('filter-category');
+const decEl = document.getElementById('filter-decision');
+
+const categories = [...new Set(DATA.map(r => r.category))].sort();
+categories.forEach(c => {
+  const opt = document.createElement('option');
+  opt.value = c; opt.textContent = c;
+  catEl.appendChild(opt);
+});
+
+function renderList() {
+  const q = searchEl.value.toLowerCase();
+  const cat = catEl.value;
+  const dec = decEl.value;
+  listEl.innerHTML = '';
+  DATA.filter(r => {
+    if (cat && r.category !== cat) return false;
+    if (dec && r.decision !== dec) return false;
+    if (q && !(r.id.toLowerCase().includes(q) || r.symptom.toLowerCase().includes(q) || r.expected_fault.toLowerCase().includes(q))) return false;
+    return true;
+  }).forEach(r => {
+    const row = document.createElement('div');
+    row.className = 'case-row';
+    row.dataset.id = r.id;
+    row.innerHTML = `
+      <div class="cid">${r.id}</div>
+      <div class="symptom-preview">${escapeHtml(r.symptom)}</div>
+      <div class="pill ${r.decision}">${r.decision}</div>
+    `;
+    row.addEventListener('click', () => selectCase(r.id));
+    listEl.appendChild(row);
+  });
+}
+
+function selectCase(id) {
+  document.querySelectorAll('.case-row').forEach(el => el.classList.toggle('selected', el.dataset.id === id));
+  const r = DATA.find(x => x.id === id);
+  if (!r) return;
+  detailEl.innerHTML = `
+    <h3>${r.id} — ${r.category}</h3>
+    <div class="meta">OSI ${r.osi_layer} · Severity ${r.severity} <span class="decision-badge pill ${r.decision}">${r.decision}</span></div>
+    <div class="field"><div class="field-label">Symptom</div><div class="field-value">${escapeHtml(r.symptom)}</div></div>
+    <div class="field"><div class="field-label">Topology</div><div class="field-value">${escapeHtml(r.topology_note)}</div></div>
+    <div class="field"><div class="field-label">Show Output</div><pre class="show-output">${escapeHtml(r.show_output)}</pre></div>
+    <div class="field">
+      <div class="field-label">AI Diagnosis (${escapeHtml(r.ai_mode)} mode)</div>
+      <div class="ai-block">
+        <div class="rai-row"><b>Root cause</b>${escapeHtml(r.ai_root_cause)}</div>
+        <div class="rai-row"><b>Confidence</b>${escapeHtml(r.ai_confidence)}</div>
+        <div class="rai-row"><b>Evidence</b>${escapeHtml(r.ai_evidence)}</div>
+        <div class="rai-row"><b>Next command</b>${escapeHtml(r.ai_next_command)}</div>
+        <div class="rai-row"><b>Fix steps</b>${escapeHtml(r.ai_fix_steps)}</div>
+      </div>
+    </div>
+    <div class="field"><div class="field-label">Actual Fault</div><div class="field-value">${escapeHtml(r.expected_fault)}</div></div>
+    <div class="field"><div class="field-label">Review Rationale</div><div class="field-value">${escapeHtml(r.rationale)}</div></div>
+  `;
+}
+
+searchEl.addEventListener('input', renderList);
+catEl.addEventListener('change', renderList);
+decEl.addEventListener('change', renderList);
+renderList();
+
+const ltSelect = document.getElementById('lt-select');
+const ltHeader = document.getElementById('lt-case-header');
+const ltShowOutput = document.getElementById('lt-show-output');
+const ltRulesOutput = document.getElementById('lt-rules-output');
+const ltAiOutput = document.getElementById('lt-ai-output');
+const ltRunRules = document.getElementById('lt-run-rules');
+const ltRunAi = document.getElementById('lt-run-ai');
+
+DATA.forEach(r => {
+  const opt = document.createElement('option');
+  opt.value = r.id;
+  opt.textContent = `${r.id}: ${r.symptom.slice(0, 60)}${r.symptom.length > 60 ? '…' : ''} (${r.category})`;
+  ltSelect.appendChild(opt);
+});
+
+function loadLtCase(id) {
+  const r = DATA.find(x => x.id === id);
+  if (!r) return;
+  ltHeader.innerHTML = `
+    <div style="margin-top:16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <h3 style="margin:0; font-family:'IBM Plex Mono',monospace; font-size:15px;">${escapeHtml(r.symptom)}</h3>
+      <span class="pill" style="background:rgba(111,183,255,0.15); color:var(--blue);">${r.category}</span>
+      <span class="pill" style="background:rgba(255,180,84,0.15); color:var(--amber);">${r.osi_layer}</span>
+    </div>
+    <div style="color:var(--muted); font-size:13px; margin-top:6px;">${escapeHtml(r.topology_note)}</div>
+  `;
+  ltShowOutput.textContent = r.show_output;
+  ltRulesOutput.innerHTML = '<div class="empty-state">Click "Run Rule Checker" to scan the config for static faults.</div>';
+  ltAiOutput.innerHTML = '<div class="empty-state">Click "Run AI Diagnosis" to analyze the evidence and suggest a fix.</div>';
+  ltRunAi.disabled = true;
+}
+
+ltSelect.addEventListener('change', () => loadLtCase(ltSelect.value));
+loadLtCase(DATA[0].id);
+
+ltRunRules.addEventListener('click', () => {
+  const r = DATA.find(x => x.id === ltSelect.value);
+  ltRulesOutput.innerHTML = '<div class="spinner"><span class="sd"></span><span class="sd"></span><span class="sd"></span> scanning static config…</div>';
+  setTimeout(() => {
+    if (!r.rule_findings.length) {
+      ltRulesOutput.innerHTML = '<div class="empty-state">No deterministic findings for this case — evidence is ambiguous, defer to AI + human judgement.</div>';
+    } else {
+      ltRulesOutput.innerHTML = r.rule_findings.map(f => `
+        <div class="finding-item"><span class="fi-icon">▲</span><div><b style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--amber);">${escapeHtml(f.check)}</b><br>${escapeHtml(f.detail)}</div></div>
+      `).join('');
+    }
+    ltRunAi.disabled = false;
+  }, 500);
+});
+
+ltRunAi.addEventListener('click', () => {
+  const r = DATA.find(x => x.id === ltSelect.value);
+  ltAiOutput.innerHTML = '<div class="spinner"><span class="sd"></span><span class="sd"></span><span class="sd"></span> running structured AI diagnosis…</div>';
+  setTimeout(() => {
+    ltAiOutput.innerHTML = `
+      <div class="ai-block" style="margin-top:0;">
+        <div class="rai-row"><b>Root cause</b>${escapeHtml(r.ai_root_cause)}</div>
+        <div class="rai-row"><b>Confidence</b>${escapeHtml(r.ai_confidence)}</div>
+        <div class="rai-row"><b>Evidence</b>${escapeHtml(r.ai_evidence)}</div>
+        <div class="rai-row"><b>Next command</b>${escapeHtml(r.ai_next_command)}</div>
+        <div class="rai-row"><b>Fix steps</b>${escapeHtml(r.ai_fix_steps)}</div>
+      </div>
+      <div style="margin-top:12px;"><span class="pill ${r.decision}">${r.decision} by human review</span></div>
+    `;
+  }, 700);
+});
+
+const raiList = document.getElementById('rai-list');
+const raiDetail = document.getElementById('rai-detail');
+const raiCases = DATA.filter(r => r.decision === 'Rejected' || r.decision === 'Edited');
+
+function renderRaiList(selectedId) {
+  raiList.innerHTML = '';
+  raiCases.forEach((r, i) => {
+    const item = document.createElement('div');
+    item.className = 'rai-item' + (r.id === selectedId ? ' selected' : '');
+    item.innerHTML = `
+      <div class="rid">RAI-${String(i+1).padStart(3,'0')} · ${r.id}</div>
+      <div class="rtitle">${escapeHtml(r.expected_fault.slice(0,50))}${r.expected_fault.length>50?'…':''}</div>
+      <span class="pill ${r.decision}">${r.decision}</span>
+    `;
+    item.addEventListener('click', () => { renderRaiList(r.id); renderRaiDetail(r.id); });
+    raiList.appendChild(item);
+  });
+}
+
+function renderRaiDetail(id) {
+  const r = raiCases.find(x => x.id === id) || raiCases[0];
+  if (!r) { raiDetail.innerHTML = '<div class="empty-state">No corrected cases in this run.</div>'; return; }
+  raiDetail.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px;">
+      <h3 style="margin:0; font-family:'IBM Plex Mono',monospace;">${r.id} — ${r.category}</h3>
+      <span class="pill ${r.decision}">${r.decision}</span>
+    </div>
+    <div class="rai-row"><b>Initial AI diagnosis (flawed/hallucinated)</b><span class="flawed">${escapeHtml(r.ai_root_cause)}</span></div>
+    <div class="rai-row"><b>Why the review flagged it</b>${escapeHtml(r.rationale)}</div>
+    <div class="rai-row"><b>Approved human remediation (ground truth)</b><span class="approved">${escapeHtml(r.expected_fault)}</span></div>
+    <div class="rai-row"><b>Verified fix</b>${escapeHtml(r.fix_steps)}</div>
+  `;
+}
+
+renderRaiList(raiCases[0] && raiCases[0].id);
+renderRaiDetail(raiCases[0] && raiCases[0].id);
+
+const demoSteps = [
+  { label: 'Symptom Report', render: () => `
+    <h3 style="font-family:'IBM Plex Mono',monospace; margin-top:0;">Step 1: Network Topology &amp; Symptom Overview</h3>
+    <div class="field"><div class="field-label">Problem Statement</div><div class="field-value" style="color:var(--red);">${escapeHtml(DEMO_CASE.symptom)}</div></div>
+    <div class="field"><div class="field-label">Topology Blueprint</div><div class="field-value">${escapeHtml(DEMO_CASE.topology_note)}</div></div>
+  `},
+  { label: 'CLI Show Outputs', render: () => `
+    <h3 style="font-family:'IBM Plex Mono',monospace; margin-top:0;">Step 2: Capture CLI Evidence</h3>
+    <pre class="show-output">${escapeHtml(DEMO_CASE.show_output)}</pre>
+  `},
+  { label: 'Rule Checker', render: () => `
+    <h3 style="font-family:'IBM Plex Mono',monospace; margin-top:0;">Step 3: Deterministic Rule Checker</h3>
+    ${ DEMO_CASE.rule_findings.length ? DEMO_CASE.rule_findings.map(f => `
+      <div class="finding-item"><span class="fi-icon">▲</span><div><b style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--amber);">${escapeHtml(f.check)}</b><br>${escapeHtml(f.detail)}</div></div>
+    `).join('') : '<div class="empty-state">No deterministic findings — proceeds to AI diagnosis.</div>' }
+  `},
+  { label: 'AI Diagnosis', render: () => `
+    <h3 style="font-family:'IBM Plex Mono',monospace; margin-top:0;">Step 4: NetSage AI Structured Diagnosis</h3>
+    <div class="ai-block" style="margin-top:0;">
+      <div class="rai-row"><b>Root cause</b>${escapeHtml(DEMO_CASE.ai_root_cause)}</div>
+      <div class="rai-row"><b>Confidence</b>${escapeHtml(DEMO_CASE.ai_confidence)}</div>
+      <div class="rai-row"><b>Evidence</b>${escapeHtml(DEMO_CASE.ai_evidence)}</div>
+      <div class="rai-row"><b>Next command</b>${escapeHtml(DEMO_CASE.ai_next_command)}</div>
+    </div>
+  `},
+  { label: 'Human Oversight', render: () => `
+    <h3 style="font-family:'IBM Plex Mono',monospace; margin-top:0;">Step 5: Human Review Decision</h3>
+    <div class="field"><span class="pill ${DEMO_CASE.decision}" style="font-size:12px; padding:6px 12px;">${DEMO_CASE.decision}</span></div>
+    <div class="field" style="margin-top:12px;"><div class="field-label">Rationale</div><div class="field-value">${escapeHtml(DEMO_CASE.rationale)}</div></div>
+    <div class="field"><div class="field-label">Confirmed Root Cause</div><div class="field-value approved">${escapeHtml(DEMO_CASE.expected_fault)}</div></div>
+  `},
+  { label: 'Verification', render: () => `
+    <h3 style="font-family:'IBM Plex Mono',monospace; margin-top:0;">Step 6: Apply Fix &amp; Verify</h3>
+    <div class="field"><div class="field-label">Fix Steps (Cisco IOS)</div><pre class="show-output">${escapeHtml(DEMO_CASE.fix_steps)}</pre></div>
+    <div class="field"><div class="field-label">Verification Command</div><div class="field-value mono">${escapeHtml(DEMO_CASE.next_command)}</div></div>
+    <div class="field"><span class="pill Accepted" style="font-size:12px; padding:6px 12px;">Lab verified fixed</span></div>
+  `},
+];
+let demoIndex = 0;
+
+function renderStepper() {
+  const el = document.getElementById('demo-stepper');
+  el.innerHTML = demoSteps.map((s, i) => `
+    <div class="step-item ${i === demoIndex ? 'active' : ''} ${i < demoIndex ? 'done' : ''}" data-i="${i}">
+      <div class="step-circle">${i < demoIndex ? '✓' : i+1}</div>
+      <span class="step-label">${s.label}</span>
+    </div>
+  `).join('');
+  el.querySelectorAll('.step-item').forEach(item => item.addEventListener('click', () => { demoIndex = parseInt(item.dataset.i); renderDemo(); }));
+}
+
+function renderDemo() {
+  renderStepper();
+  document.getElementById('demo-content').innerHTML = demoSteps[demoIndex].render();
+  document.getElementById('demo-count').textContent = `Step ${demoIndex+1} of ${demoSteps.length}`;
+  document.getElementById('demo-back').disabled = demoIndex === 0;
+  document.getElementById('demo-next').textContent = demoIndex === demoSteps.length - 1 ? 'Restart ↻' : 'Next Step →';
+}
+
+document.getElementById('demo-back').addEventListener('click', () => { if (demoIndex > 0) { demoIndex--; renderDemo(); } });
+document.getElementById('demo-next').addEventListener('click', () => {
+  if (demoIndex === demoSteps.length - 1) { demoIndex = 0; } else { demoIndex++; }
+  renderDemo();
+});
+
+renderDemo();
+</script>
+</body>
+</html>

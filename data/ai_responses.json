@@ -1,0 +1,422 @@
+[
+  {
+    "case_id": "C001",
+    "category": "VLAN",
+    "expected_fault": "Port assigned to default VLAN 1 instead of VLAN 20 (Sales), so DHCP scope for VLAN 20 never reaches it.",
+    "ai_response": {
+      "root_cause": "Port assigned to default VLAN 1 instead of VLAN 20 (Sales), so DHCP scope for VLAN 20 never reaches it.",
+      "osi_layer": "Layer 2",
+      "confidence": "medium",
+      "evidence": "Access Mode VLAN: 1 (default)",
+      "next_command": "show vlan brief",
+      "fix_steps": "switchport access vlan 20 on Fa0/5; verify with show vlan brief; renew DHCP lease on PC.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C002",
+    "category": "VLAN",
+    "expected_fault": "Ports placed in different VLANs (30 vs 31) despite being on the same intended subnet.",
+    "ai_response": {
+      "root_cause": "Likely a missing default route on the upstream router.",
+      "osi_layer": "Layer 4",
+      "confidence": "low",
+      "evidence": "Fa0/2 -> VLAN 31",
+      "next_command": "show vlan brief",
+      "fix_steps": "Move Fa0/2 to VLAN 30 with switchport access vlan 30; re-test ping.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C003",
+    "category": "VLAN",
+    "expected_fault": "VLAN 40 sub-interface exists in the switch trunk but the router sub-interface was never brought up / IP not assigned.",
+    "ai_response": {
+      "root_cause": "VLAN 40 sub-interface exists in the switch trunk but the router sub-interface was never brought up / IP not assigned.",
+      "osi_layer": "Layer 3",
+      "confidence": "high",
+      "evidence": "Gi0/0.40 unassigned administratively down",
+      "next_command": "show ip interface brief",
+      "fix_steps": "Assign ip address 192.168.40.1 255.255.255.0 on Gi0/0.40, no shutdown on Gi0/0, confirm encapsulation dot1Q 40.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C004",
+    "category": "VLAN",
+    "expected_fault": "Access (data) VLAN not set on the port, so the daisy-chained PC has no consistent VLAN membership.",
+    "ai_response": {
+      "root_cause": "Access (data) VLAN not set on the port, so the daisy-chained PC has no consistent VLAN membership.",
+      "osi_layer": "Layer 2",
+      "confidence": "high",
+      "evidence": "Access Mode VLAN: none configured",
+      "next_command": "show interfaces fa0/8 switchport",
+      "fix_steps": "switchport access vlan 10 and switchport voice vlan 50 on Fa0/8.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C005",
+    "category": "Gateway",
+    "expected_fault": "Default gateway typo (.254) instead of the router's real interface address (.1).",
+    "ai_response": {
+      "root_cause": "Likely a DNS server that is unreachable.",
+      "osi_layer": "Layer 3",
+      "confidence": "medium",
+      "evidence": "Default Gateway: 10.10.5.254",
+      "next_command": "show ip interface brief on R1",
+      "fix_steps": "Correct PC gateway to 10.10.5.1 (or DHCP option 3 if scope-assigned); re-test.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C006",
+    "category": "Gateway",
+    "expected_fault": "Gateway interface administratively shut down after the change window.",
+    "ai_response": {
+      "root_cause": "Gateway interface administratively shut down after the change window.",
+      "osi_layer": "Layer 1/3",
+      "confidence": "high",
+      "evidence": "GigabitEthernet0/1  172.16.6.1  YES manual administratively down down",
+      "next_command": "show ip interface brief",
+      "fix_steps": "no shutdown on Gi0/1; verify line protocol up/up.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C007",
+    "category": "Gateway",
+    "expected_fault": "Subnet mask too small (/25 instead of /24) puts some hosts in a different broadcast domain than the real gateway.",
+    "ai_response": {
+      "root_cause": "Subnet mask too small (/25 instead of /24) puts some hosts in a different broadcast domain than the real gateway.",
+      "osi_layer": "Layer 3",
+      "confidence": "medium",
+      "evidence": "Subnet Mask: 255.255.255.128",
+      "next_command": "show running-config interface (router)",
+      "fix_steps": "Standardize mask to 255.255.255.0 on all hosts and the DHCP scope; remove static overrides.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C008",
+    "category": "Gateway",
+    "expected_fault": "DHCP-assigned address came from a rogue/backup scope with no default-router option configured.",
+    "ai_response": {
+      "root_cause": "DHCP-assigned address came from a rogue/backup scope with no default-router option configured.",
+      "osi_layer": "Layer 3",
+      "confidence": "high",
+      "evidence": "Default Gateway: (none)",
+      "next_command": "show ip dhcp binding",
+      "fix_steps": "Add default-router 192.168.15.1 to the DHCP pool; release/renew on the laptop.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C009",
+    "category": "DHCP",
+    "expected_fault": "No DHCP pool exists for VLAN 70's subnet on the DHCP server/router.",
+    "ai_response": {
+      "root_cause": "No DHCP pool exists for VLAN 70's subnet on the DHCP server/router.",
+      "osi_layer": "Layer 3/7",
+      "confidence": "high",
+      "evidence": "%No DHCP pools configured",
+      "next_command": "show ip dhcp pool",
+      "fix_steps": "Create ip dhcp pool VLAN70 with network 192.168.70.0 /24, default-router 192.168.70.1, dns-server; verify ip helper-address on SVI.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C010",
+    "category": "DHCP",
+    "expected_fault": "Static device address overlaps the DHCP pool range, causing duplicate-IP conflicts.",
+    "ai_response": {
+      "root_cause": "Static device address overlaps the DHCP pool range, causing duplicate-IP conflicts.",
+      "osi_layer": "Layer 3",
+      "confidence": "high",
+      "evidence": "IP address 192.168.80.55  Detection method: Ping",
+      "next_command": "show ip dhcp conflict",
+      "fix_steps": "Exclude the static range with ip dhcp excluded-address, or re-IP the print server outside the pool.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C011",
+    "category": "DHCP",
+    "expected_fault": "Missing ip helper-address on the remote SVI, so DHCP broadcasts never reach the server across the router hop.",
+    "ai_response": {
+      "root_cause": "Missing ip helper-address on the remote SVI, so DHCP broadcasts never reach the server across the router hop.",
+      "osi_layer": "Layer 3",
+      "confidence": "high",
+      "evidence": " ip address 192.168.90.1 255.255.255.0",
+      "next_command": "show run interface vlan90",
+      "fix_steps": "Add ip helper-address <DHCP-server-IP> under interface Vlan90 on R2.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C012",
+    "category": "DHCP",
+    "expected_fault": "DHCP pool is missing the dns-server option, so clients have no resolver configured.",
+    "ai_response": {
+      "root_cause": "Likely a duplicate IP address on the segment.",
+      "osi_layer": "Layer 3",
+      "confidence": "low",
+      "evidence": " default-router 192.168.100.1",
+      "next_command": "show run | section dhcp",
+      "fix_steps": "Add dns-server 8.8.8.8 (or internal DNS IP) to the DHCP pool; renew lease.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C013",
+    "category": "DNS",
+    "expected_fault": "Configured DNS server address is unreachable / wrong IP, so name resolution fails while routing is fine.",
+    "ai_response": {
+      "root_cause": "Configured DNS server address is unreachable / wrong IP, so name resolution fails while routing is fine.",
+      "osi_layer": "Layer 7",
+      "confidence": "medium",
+      "evidence": "DNS request timed out.",
+      "next_command": "ping <dns-server-ip>",
+      "fix_steps": "Correct the DNS server IP on the client/DHCP pool to a reachable resolver; re-test nslookup.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C014",
+    "category": "DNS",
+    "expected_fault": "Internal DNS server lacks a forwarder to a public resolver for non-local domains.",
+    "ai_response": {
+      "root_cause": "Internal DNS server lacks a forwarder to a public resolver for non-local domains.",
+      "osi_layer": "Layer 7",
+      "confidence": "high",
+      "evidence": "Forwarder: none configured",
+      "next_command": "nslookup internal-host",
+      "fix_steps": "Configure a forwarder (e.g., 8.8.8.8) on the internal DNS server for non-authoritative queries.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C015",
+    "category": "DNS",
+    "expected_fault": "Wireless DHCP pool is missing the dns-server line that the wired pool has, so only wireless clients lack resolution.",
+    "ai_response": {
+      "root_cause": "Wireless DHCP pool is missing the dns-server line that the wired pool has, so only wireless clients lack resolution.",
+      "osi_layer": "Layer 7",
+      "confidence": "high",
+      "evidence": " default-router 192.168.45.1",
+      "next_command": "show run | section dhcp",
+      "fix_steps": "Add dns-server option to the WIFI DHCP pool to match the wired pool.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C016",
+    "category": "DNS",
+    "expected_fault": "An ACL entry explicitly blocks HTTPS to that one destination IP, unrelated to DNS itself (DNS resolves fine, TCP is filtered).",
+    "ai_response": {
+      "root_cause": "An ACL entry explicitly blocks HTTPS to that one destination IP, unrelated to DNS itself (DNS resolves fine, TCP is filtered).",
+      "osi_layer": "Layer 4",
+      "confidence": "medium",
+      "evidence": "20 permit ip any any",
+      "next_command": "show access-lists 110",
+      "fix_steps": "Remove or scope the deny line in ACL 110 once the block is confirmed unintended.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C017",
+    "category": "Routing",
+    "expected_fault": "Missing static/return route on HQ router for the branch subnet \u2014 a one-way routing gap.",
+    "ai_response": {
+      "root_cause": "Missing static/return route on HQ router for the branch subnet \u2014 a one-way routing gap.",
+      "osi_layer": "Layer 3",
+      "confidence": "high",
+      "evidence": "(no entry for 10.20.0.0/24)",
+      "next_command": "show ip route on HQ-R1",
+      "fix_steps": "Add ip route 10.20.0.0 255.255.255.0 <next-hop> on HQ-R1 (or enable the routing protocol on that link).",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C018",
+    "category": "Routing",
+    "expected_fault": "OSPF area mismatch between the two routers on the same link (area 0 vs area 1).",
+    "ai_response": {
+      "root_cause": "Likely an ACL silently blocking the traffic.",
+      "osi_layer": "Layer 3",
+      "confidence": "low",
+      "evidence": "R2 Gi0/0 configured with area 1",
+      "next_command": "show ip ospf interface brief",
+      "fix_steps": "Correct the network statement/area on R2 so both sides advertise area 0 for that link.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C019",
+    "category": "Routing",
+    "expected_fault": "Primary route's administrative distance is higher than the intended backup route, so the backup is always preferred.",
+    "ai_response": {
+      "root_cause": "Primary route's administrative distance is higher than the intended backup route, so the backup is always preferred.",
+      "osi_layer": "Layer 3",
+      "confidence": "medium",
+      "evidence": "Gateway of last resort via backup link, AD 1 (floating route active)",
+      "next_command": "show ip route 172.20.0.0",
+      "fix_steps": "Set the backup static route's AD higher (e.g., 200) than the primary link's AD so it only activates on failover.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C020",
+    "category": "Routing",
+    "expected_fault": "New subnet was never added to the EIGRP network statement on R3, so it isn't advertised beyond directly-connected routers.",
+    "ai_response": {
+      "root_cause": "New subnet was never added to the EIGRP network statement on R3, so it isn't advertised beyond directly-connected routers.",
+      "osi_layer": "Layer 3",
+      "confidence": "high",
+      "evidence": "  10.1.1.0/24 (missing 10.30.0.0/24)",
+      "next_command": "show ip protocols",
+      "fix_steps": "Add network 10.30.0.0 0.0.0.255 area/AS statement under EIGRP config on R3.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C021",
+    "category": "ACL",
+    "expected_fault": "ACL only permits SSH from the admin subnet (192.168.60.0/24); the helpdesk subnet isn't in any permit line and hits the implicit/explicit deny.",
+    "ai_response": {
+      "root_cause": "ACL only permits SSH from the admin subnet (192.168.60.0/24); the helpdesk subnet isn't in any permit line and hits the implicit/explicit deny.",
+      "osi_layer": "Layer 4",
+      "confidence": "medium",
+      "evidence": "20 deny ip any any",
+      "next_command": "show access-lists 101",
+      "fix_steps": "Add a permit line for 192.168.65.0/24 (helpdesk) before the deny, or restructure the ACL by role.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C022",
+    "category": "ACL",
+    "expected_fault": "Guest-isolation ACL exists but was never applied to the guest VLAN's SVI \u2014 a security-relevant misconfiguration.",
+    "ai_response": {
+      "root_cause": "Guest-isolation ACL exists but was never applied to the guest VLAN's SVI \u2014 a security-relevant misconfiguration.",
+      "osi_layer": "Layer 3",
+      "confidence": "high",
+      "evidence": "(access-list GUEST_ISOLATE not applied to any interface)",
+      "next_command": "show ip interface vlan99 | include access list",
+      "fix_steps": "Apply ip access-group GUEST_ISOLATE in under interface Vlan99; verify guest traffic to internal subnets is now denied.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C023",
+    "category": "ACL",
+    "expected_fault": "Management ACL only allow-lists the primary NOC host; the new backup NOC subnet was never added.",
+    "ai_response": {
+      "root_cause": "Management ACL only allow-lists the primary NOC host; the new backup NOC subnet was never added.",
+      "osi_layer": "Layer 4",
+      "confidence": "high",
+      "evidence": "20 deny ip any any",
+      "next_command": "show ip access-lists MGMT",
+      "fix_steps": "Add permit tcp 192.168.5.0 0.0.0.255 any eq 443 above the deny; re-test HTTPS access.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C024",
+    "category": "NAT",
+    "expected_fault": "NAT/PAT is not configured at all on the edge router, so internal private addresses are never translated to the public IP.",
+    "ai_response": {
+      "root_cause": "Likely an ACL silently blocking the traffic.",
+      "osi_layer": "Layer 4",
+      "confidence": "medium",
+      "evidence": "(no output)",
+      "next_command": "show ip nat translations",
+      "fix_steps": "Configure ip nat inside/outside on the correct interfaces, an inside-source list, and overload; verify translations build.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C025",
+    "category": "NAT",
+    "expected_fault": "No interface is marked 'ip nat inside' anymore (likely removed or moved during maintenance), so NAT never triggers.",
+    "ai_response": {
+      "root_cause": "No interface is marked 'ip nat inside' anymore (likely removed or moved during maintenance), so NAT never triggers.",
+      "osi_layer": "Layer 3",
+      "confidence": "high",
+      "evidence": "Outside interfaces: Gi0/1",
+      "next_command": "show ip nat statistics",
+      "fix_steps": "Re-apply ip nat inside on the LAN-facing interface (e.g., Gi0/0); confirm ip nat outside remains on Gi0/1.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C026",
+    "category": "NAT",
+    "expected_fault": "The affected department's subnet (192.168.30.0/24) is missing from the NAT inside-source ACL, so it's never translated.",
+    "ai_response": {
+      "root_cause": "The affected department's subnet (192.168.30.0/24) is missing from the NAT inside-source ACL, so it's never translated.",
+      "osi_layer": "Layer 3",
+      "confidence": "high",
+      "evidence": "(192.168.30.0/24 absent)",
+      "next_command": "show access-lists 1",
+      "fix_steps": "Add permit 192.168.30.0 0.0.0.255 to ACL 1 used by the NAT overload statement.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C027",
+    "category": "Wireless",
+    "expected_fault": "VLAN 110 (the WLAN's VLAN) is not permitted on the AP's trunk link, so wireless traffic is dropped at the switch.",
+    "ai_response": {
+      "root_cause": "VLAN 110 (the WLAN's VLAN) is not permitted on the AP's trunk link, so wireless traffic is dropped at the switch.",
+      "osi_layer": "Layer 2",
+      "confidence": "medium",
+      "evidence": "(VLAN 110 not listed)",
+      "next_command": "show interfaces gi0/1 trunk",
+      "fix_steps": "switchport trunk allowed vlan add 110 on the AP-facing trunk port.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C028",
+    "category": "Wireless",
+    "expected_fault": "Guest WLAN is bound to the management interface/VLAN instead of the dedicated guest VLAN, bypassing isolation entirely.",
+    "ai_response": {
+      "root_cause": "Guest WLAN is bound to the management interface/VLAN instead of the dedicated guest VLAN, bypassing isolation entirely.",
+      "osi_layer": "Layer 2/3",
+      "confidence": "medium",
+      "evidence": "Interface/Interface Group: management (expected: guest)",
+      "next_command": "show wlan 2",
+      "fix_steps": "Rebind the guest WLAN's interface/interface group to VLAN 99 (guest); confirm the GUEST_ISOLATE ACL from C020 is applied there.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C029",
+    "category": "Wireless",
+    "expected_fault": "Co-channel interference: adjacent APs on the same channel causing repeated roaming/disassociation.",
+    "ai_response": {
+      "root_cause": "Co-channel interference: adjacent APs on the same channel causing repeated roaming/disassociation.",
+      "osi_layer": "Layer 1/2",
+      "confidence": "high",
+      "evidence": "Channel 6, Power 20dBm",
+      "next_command": "show channel on both APs",
+      "fix_steps": "Stagger channels (e.g., AP1 on 1, AP2 on 11) or enable RRM/auto channel assignment.",
+      "mode": "demo"
+    }
+  },
+  {
+    "case_id": "C030",
+    "category": "Wireless",
+    "expected_fault": "Client-side certificate/profile issue on that laptop model (expired or mismatched cert), not an infrastructure fault.",
+    "ai_response": {
+      "root_cause": "Client-side certificate/profile issue on that laptop model (expired or mismatched cert), not an infrastructure fault.",
+      "osi_layer": "Layer 2",
+      "confidence": "high",
+      "evidence": "Status: 802.1X auth failed, EAP timeout",
+      "next_command": "show client detail <mac>",
+      "fix_steps": "Reissue/renew the client certificate or Wi-Fi profile on the affected laptop; confirm RADIUS accepts retry.",
+      "mode": "demo"
+    }
+  }
+]
